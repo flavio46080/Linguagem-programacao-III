@@ -1,19 +1,25 @@
 import api from "./api";
 
-function normalizar(m) {
-    return {
-        id: m.id,
-        titulo: m.titulo ?? m.title ?? m.nome,
-        artista: m.artista ?? m.artist ?? "Artista desconhecido",
-        capa: m.capa ?? m.capa_url ?? m.imagem ?? m.cover_url,
-        audioUrl: m.audio_url ?? m.url ?? m.arquivo ?? m.audio,
-        duracao: m.duracao ?? m.duration ?? 0,
-        criadoEm: m.created_at,
-    };
+// Converte o formato da API (SongResource do Laravel) para o formato usado no front.
+export function normalizar(s) {
+  return {
+    id: s.id,
+    titulo: s.title,
+    artista: s.artist_name ?? s.album?.artist?.name ?? "Artista desconhecido",
+    capa: s.cover_url ?? s.album?.cover_url ?? null,
+    audioUrl: s.audio_url,
+    duracao: s.duration_seconds ?? 0,
+    explicito: Boolean(s.explicit),
+  };
 }
 
-export async function getMusicas() {
-    const response = await api.get("/musicas");
-    const lista = response.data.data ?? response.data;
-    return lista.map(normalizar);
+// Top músicas do momento (vem do Deezer, via nosso back-end)
+export async function getTopMusicas() {
+  const response = await api.get("/catalogo/top");
+  return response.data.data.map(normalizar);
+}
+
+export async function buscarMusicas(termo) {
+  const response = await api.get("/catalogo/busca", { params: { q: termo } });
+  return response.data.data.map(normalizar);
 }

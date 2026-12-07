@@ -1,38 +1,32 @@
-import Button from "./Button";
-function PlaylistCard() {
-  return (
-    <div className="flex flex-wrap justify-center m-1 p-1 gap-6">
-      <div className="text-center font-bold m-2 bg-zinc-800 rounded-2xl    py-6 px-6 transition-transform hover:scale-105">
-        <img
-          className="rounded-2xl m-2 h-80 w-60"
-          src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSIWklg7PmgqogGBlkFdiKAboaWfjbJDeVPYX0GIfJWNSvIjEJb29RWTrhR&s=10"
-          alt="Sza na ponta de um trampolim"
-        />
-        <h1>Sza</h1>
-        <h3>Open Arms</h3>
-        <Button>{"Play"}</Button>
-      </div>
+import { Link } from "react-router-dom";
+import { IoMusicalNotes, IoTrashOutline } from "react-icons/io5";
+import { formatDate } from "../utils/formatters";
 
-      <div className="text-center font-bold m-2 bg-zinc-800 rounded-2xl hover:bg-zinc-700 py-6 px-6 transition-transform hover:scale-105">
-        <img
-          className="rounded-2xl m-2 h-80 w-60 object-cover"
-          src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRLlUaXhqpOvvxi75fRsZSJ2Qn6te16uG3DGWGa1-ZSmw&s=10"
-          alt="Giveon"
-        />
-        <h1>Giveon</h1>
-        <h3>The beach</h3>
-        <Button>{"Play"}</Button>
-      </div>
-      <div className="text-center font-bold m-2 bg-zinc-800 rounded-2xl hover:bg-zinc-700 py-6 px-6 transition-transform hover:scale-105">
-        <img
-          className="rounded-2xl m-2 h-80 w-60 object-cover"
-          src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-MuQJI9F48ljJDikPOBb9W81W3oq3vBu7qEcSt3iR_Q&s"
-          alt="Drake"
-        />
-        <h1>Drake</h1>
-        <h3>One Dance</h3>
-        <Button>{"Play"}</Button>
-      </div>
+function PlaylistCard({ playlist, aoExcluir }) {
+  return (
+    <div className="relative bg-zinc-800 hover:bg-zinc-700 transition-colors rounded-xl p-4">
+      <Link to={`/playlists/${playlist.id}`} className="block">
+        <div className="aspect-square rounded-lg bg-gradient-to-br from-green-600 to-zinc-800 flex items-center justify-center mb-3">
+          <IoMusicalNotes className="text-5xl text-white/80" />
+        </div>
+        <h3 className="font-bold truncate">{playlist.nome}</h3>
+        <p className="text-sm text-zinc-400">
+          {playlist.total} {playlist.total === 1 ? "música" : "músicas"}
+        </p>
+        {playlist.criadaEm && (
+          <p className="text-xs text-zinc-500">
+            Criada em {formatDate(playlist.criadaEm)}
+          </p>
+        )}
+      </Link>
+      <button
+        type="button"
+        aria-label={`Excluir playlist ${playlist.nome}`}
+        onClick={() => aoExcluir(playlist)}
+        className="absolute top-2 right-2 p-2 rounded-full bg-black/60 text-zinc-300 hover:text-red-500"
+      >
+        <IoTrashOutline />
+      </button>
     </div>
   );
 }

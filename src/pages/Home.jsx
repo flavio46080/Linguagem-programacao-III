@@ -1,93 +1,84 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import Player from "../components/Player";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
 import Greeting from "../components/Greeting";
-import CompactCard from "../components/CompactCard";
-import CompactCardSkeleton from "../components/CompactCardSkeleton";
-import { getMusicas } from "../services/musicaService";
+import MusicaGrid from "../components/MusicaGrid";
+import { getTopMusicas, buscarMusicas } from "../services/musicaService";
 import { getUsuario } from "../services/auth";
-import { usePlayer } from "../contexts/PlayerContext";
-import { formatDuration, formatDate } from "../utils/formatters";
+import { mensagemDeErro } from "../utils/erros";
 
 const generos = ["Trap", "Pop", "Rap", "R&B", "Samba"];
 
 function Home() {
-    const [musicas, setMusicas] = useState([]);
-    const [carregando, setCarregando] = useState(true);
-    const [erro, setErro] = useState(false);
-    const { tocarMusica } = usePlayer();
-    const usuario = getUsuario();
+  const [genero, setGenero] = useState(null); // null = "Em alta"
+  const [musicas, setMusicas] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState(false);
+  const usuario = getUsuario();
 
-    useEffect(() => {
-        async function carregar() {
-            try {
-                setMusicas(await getMusicas());
-            } catch {
-                setErro(true);
-                toast.error("Não foi possível carregar as músicas");
-            } finally {
-                setCarregando(false);
-            }
+  // Roda na primeira vez e SÓ de novo quando o gênero muda ([genero])
+  useEffect(() => {
+    let ativo = true; // evita atualizar a tela com uma resposta antiga
+
+    async function carregar() {
+      try {
+        const lista = genero
+          ? await buscarMusicas(genero)
+          : await getTopMusicas();
+        if (ativo) {
+          setMusicas(lista);
+          setErro(false);
         }
-        carregar();
-    }, []); // [] = roda uma vez (evita um loop infinito)
+      } catch (error) {
+        if (ativo) {
+          setErro(true);
+          toast.error(
+            mensagemDeErro(error, "Não foi possível carregar as músicas."),
+          );
+        }
+      } finally {
+        if (ativo) setCarregando(false);
+      }
+    }
 
-    return (
-        <div className="h-screen bg-black text-white flex flex-col">
-            <div className="flex flex-1 min-h-0 text-white">
-                <div className="hidden md:flex md:flex-col bg-black gap-6 w-1/5">
-                    <Sidebar />
-                </div>
+    carregar();
+    return () => {
+      ativo = false;
+    };
+  }, [genero]);
 
-                <main className="flex-1 bg-zinc-900 overflow-y-auto pb-28">
-                    <Header />
-                    <Greeting nome={usuario?.name ?? "visitante"} />
+  function escolherGenero(nome) {
+    setCarregando(true); // mostra o skeleton na hora do clique
+    setGenero(nome === genero ? null : nome); // clicar de novo volta para "Em alta"
+  }
 
-                    <div className="flex gap-3 flex-wrap px-4 mt-8 mb-4 justify-center items-center text-center">
-                        {generos.map((genero) => (
-                            <span
-                                key={genero}
-                                className="bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold px-4 py-1.5 rounded-full cursor-pointer transition-colors"
-                            >
-                                {genero}
-                            </span>
-                        ))}
-                    </div>
+  return (
+    <>
+      <Greeting nome={usuario?.name ?? "visitante"} />
 
-                    {erro ? (
-                        <div className="text-center py-20 text-zinc-400">
-                            <p className="text-lg font-bold">Não foi possível carregar as músicas.</p>
-                            <p className="text-sm">Verifique se o servidor está online.</p>
-                        </div>
-                    ) : (
-                        <div className="flex gap-5 flex-wrap justify-center mt-6">
-                            {carregando &&
-                                Array.from({ length: 6 }).map((_, i) => <CompactCardSkeleton key={i} />)}
+      <div className="flex gap-3 flex-wrap px-4 mt-6 mb-2 justify-center items-center text-center">
+        {generos.map((nome) => (
+          <button
+            key={nome}
+            type="button"
+            onClick={() => escolherGenero(nome)}
+            className={`text-sm font-semibold px-4 py-1.5 rounded-full transition-colors ${
+              genero === nome
+                ? "bg-green-500 text-black"
+                : "bg-zinc-800 hover:bg-zinc-700 text-white"
+            }`}
+          >
+            {nome}
+          </button>
+        ))}
+      </div>
 
-                            {!carregando && musicas.length === 0 && (
-                                <p className="text-zinc-400 py-20">Nenhuma música cadastrada ainda.</p>
-                            )}
+      <h2 className="text-2xl font-bold px-6 mt-6">
+        {genero ? `Resultados: ${genero}` : "Em alta agora"}
+      </h2>
 
-                            {musicas.map((musica) => (
-                                <CompactCard
-                                    key={musica.id}
-                                    imgUrl={musica.capa}
-                                    titulo={musica.titulo}
-                                    desc={`${musica.artista} • ${formatDuration(musica.duracao)}`}
-                                    extra={musica.criadoEm ? `Adicionada em ${formatDate(musica.criadoEm)}` : null}
-                                    onClick={() => tocarMusica(musica)}
-                                />
-                            ))}
-                        </div>
-                    )}
-                </main>
-            </div>
-
-            <Player />
-        </div>
-    );
+      <MusicaGrid musicas={musicas} carregando={carregando} erro={erro} />
+    </>
+  );
 }
 
 export default Home;

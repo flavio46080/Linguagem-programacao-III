@@ -1,12 +1,18 @@
-function SidebarItem({ label, iconClass }) {
+import { NavLink } from "react-router-dom";
+
+// NavLink sabe se a rota está ativa (isActive) e troca a cor do item
+function SidebarItem({ label, icon: Icon, to }) {
   return (
-    <a
-      href="#"
-      className="flex items-center gap-4 text-zinc-400 hover:text-white transition-colors font-semibold"
+    <NavLink
+      to={to}
+      end
+      className={({ isActive }) =>
+        `flex items-center gap-4 hover:text-white transition-colors font-semibold ${isActive ? "text-white" : "text-zinc-400"}`
+      }
     >
-      <div className={`w-6 h-6 rounded-sm ${iconClass}`}></div>
+      <Icon className="text-2xl" />
       {label}
-    </a>
+    </NavLink>
   );
 }
 
